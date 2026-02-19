@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF-Workflow Upload</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>PDF an n8n übergeben</h1>
+    <p>Lade ein PDF hoch. Der n8n-Workflow extrahiert Informationen und erstellt einen Bericht zum Download.</p>
+
+    <form id="uploadForm" class="card">
+      <label for="pdf">PDF-Datei</label>
+      <input id="pdf" name="pdf" type="file" accept="application/pdf" required />
+      <button type="submit">Verarbeiten</button>
+    </form>
+
+    <section id="result" class="card hidden"></section>
+  </main>
+
+<script>
+const form = document.getElementById('uploadForm');
+const result = document.getElementById('result');
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  result.classList.add('hidden');
+  result.innerHTML = '';
+
+  const data = new FormData(form);
+  const btn = form.querySelector('button');
+  btn.disabled = true;
+  btn.textContent = 'Verarbeite...';
+
+  try {
+    const response = await fetch('/api/upload', { method: 'POST', body: data });
+    const payload = await response.json();
+
+    if (!response.ok) {
+      throw new Error(payload.error || 'Unbekannter Fehler');
+    }
+
+    result.innerHTML = `
+      <h2>Fertig</h2>
+      <p>${payload.message}</p>
+      <a href="${payload.downloadUrl}">Bericht herunterladen (${payload.reportName})</a>
+    `;
+  } catch (err) {
+    result.innerHTML = `<h2>Fehler</h2><p>${err.message}</p>`;
+  } finally {
+    result.classList.remove('hidden');
+    btn.disabled = false;
+    btn.textContent = 'Verarbeiten';
+  }
+});
+</script>
+</body>
+</html>
